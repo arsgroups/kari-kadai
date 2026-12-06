@@ -15,6 +15,7 @@ import MonthEndReportTab from './reports/MonthEndReportTab'
 import NetProfitReportTab from './reports/NetProfitReportTab'
 import ExpensesReportTab from './reports/ExpensesReportTab'
 import OutstandingPaymentsTab from './reports/OutstandingPaymentsTab'
+import BankReceiptsTab from './reports/BankReceiptsTab'
 
 export default function Reports() {
   return (
@@ -33,6 +34,7 @@ export default function Reports() {
           { key: 'promotion-spend', label: 'Promotion Spend', content: <PromotionSpendTab /> },
           { key: 'drilldown', label: 'Drill-down Builder', content: <DrilldownTab /> },
           { key: 'outstanding-payments', label: 'Outstanding Payments', content: <OutstandingPaymentsTab /> },
+          { key: 'bank-receipts', label: 'Bank Receipts', content: <BankReceiptsTab /> },
           { key: 'customer-ledger', label: 'Customer Ledger', content: <CustomerLedgerTab /> },
           { key: 'supplier-ledger', label: 'Supplier Ledger', content: <SupplierLedgerTab /> },
           { key: 'bank-balance', label: 'Bank Balance Ledger', content: <BankBalanceLedgerTab /> },
