@@ -107,11 +107,13 @@ export default function OverallReportTab() {
         </div>
         <p className="muted" style={{ fontSize: '0.8rem', marginTop: '0.75rem', marginBottom: 0 }}>
           One row per selected month (a single month gives one consolidated row). Each row adds up as: Opening
-          Balance + Actual Sales (every invoice raised, Cash + Bank + Credit) − Outstanding from Customers (that
-          month's bills still unpaid or only part-paid at month end) + Old Credit Collected (payments received
-          this month for earlier months' bills) − Purchases &amp; Payments to Supplier − Daily Expenses − Monthly
-          Expenses − Partner Payouts = Total Balance, which becomes the next month's Opening Balance. Starts from{' '}
-          {formatMoney(OPENING_BALANCE_AMOUNT)} as of {monthLabel(OPENING_MONTH)}; Capital is not included.
+          Balance + Actual Sales (every invoice raised, Cash + Bank + Credit) − Outstanding from Customers −
+          Purchases &amp; Payments to Supplier − Daily Expenses − Monthly Expenses − Partner Payouts = Total
+          Balance, which becomes the next month's Opening Balance. Outstanding from Customers is that month's
+          bills still unpaid or only part-paid at month end, less payments received this month for earlier
+          months' bills — so if those collections are larger it shows as a plain (positive) amount, meaning net
+          money collected. Starts from {formatMoney(OPENING_BALANCE_AMOUNT)} as of {monthLabel(OPENING_MONTH)};
+          Capital is not included.
         </p>
       </div>
 
@@ -165,7 +167,7 @@ export default function OverallReportTab() {
                             textAlign: 'right',
                             whiteSpace: 'nowrap',
                             fontWeight: c.key === 'total' ? 700 : undefined,
-                            color: c.outflow && row[c.key] !== 0 ? 'var(--warning)' : undefined,
+                            color: c.outflow && row[c.key] > 0 ? 'var(--warning)' : undefined,
                           }}
                         >
                           {formatOverallAmount(row[c.key], c.outflow)}

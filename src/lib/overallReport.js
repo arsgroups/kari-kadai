@@ -35,13 +35,12 @@ export function monthsBetween(fromMonth, toMonth) {
 
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100
 
-// Columns, in display order. outflow columns are deducted in the Total
+// Columns, in display order. Outflow columns are deducted in the Total
 // Balance and shown in brackets.
 export const OVERALL_COLUMNS = [
   { key: 'opening', label: 'Opening Balance', outflow: false },
   { key: 'sales', label: 'Actual Sales', outflow: false },
   { key: 'outstanding', label: 'Outstanding from Customers', outflow: true },
-  { key: 'oldCredit', label: 'Old Credit Collected', outflow: false },
   { key: 'purchases', label: 'Purchases & Payments to Supplier', outflow: true },
   { key: 'daily', label: 'Daily Expenses', outflow: true },
   { key: 'monthly', label: 'Monthly Expenses', outflow: true },
@@ -49,11 +48,13 @@ export const OVERALL_COLUMNS = [
   { key: 'total', label: 'Total Balance', outflow: false },
 ]
 
-// Accounting-statement convention: deductions (and a negative balance) are
-// shown in parentheses.
+// Accounting-statement convention: money going out (and a negative balance)
+// is shown in parentheses. An outflow column holds the amount deducted, so a
+// negative value there means money came IN (e.g. Outstanding net of old
+// credit collected) and is shown plain, not bracketed.
 export function formatOverallAmount(value, outflow) {
-  if (value < 0) return `(${formatMoney(-value)})`
-  return outflow && value !== 0 ? `(${formatMoney(value)})` : formatMoney(value)
+  const signed = outflow ? 0 - value : value
+  return signed < 0 ? `(${formatMoney(-signed)})` : formatMoney(signed)
 }
 
 function signedForExcel(value, outflow) {
@@ -64,17 +65,18 @@ function signedForExcel(value, outflow) {
 // One row per month from the opening month through toMonth, each chained
 // from the month before:
 //
-//   Total = Opening + Actual Sales - Outstanding + Old Credit Collected
+//   Total = Opening + Actual Sales - Outstanding
 //           - Purchases & Supplier Payments - Daily - Monthly - Partner Payouts
 //
 // - Actual Sales: every invoice raised in the month, Cash + Bank + Credit.
 // - Outstanding: of THAT month's invoices, what was still unpaid at the end
 //   of the month (the bill's own unpaid balance minus payments recorded
-//   against it within the month) -- pending and partly paid alike.
-// - Old Credit Collected: payments received in the month that settle bills
-//   from earlier months (or ones before the opening date). They were counted
-//   as Outstanding when that earlier month closed, so without this column a
-//   later collection would never reach the balance.
+//   against it within the month) -- pending and partly paid alike -- LESS
+//   any payments received in the month for earlier months' bills (or ones
+//   before the opening date). Those were counted as outstanding when the
+//   earlier month closed, so they have to come back off somewhere or a later
+//   collection would never reach the balance. If such collections exceed the
+//   month's new unpaid amount the figure goes negative, i.e. net money in.
 // - Purchases & Payments to Supplier: Cash/Bank purchase invoices plus
 //   supplier payments (credit settled), same as the Bank Balance Ledger.
 //
@@ -145,15 +147,14 @@ export function computeOverallMonths({
       month,
       opening: r2(open),
       sales: sales[month] ?? 0,
-      outstanding: outstanding[month] ?? 0,
-      oldCredit: oldCredit[month] ?? 0,
+      outstanding: r2((outstanding[month] ?? 0) - (oldCredit[month] ?? 0)),
       purchases: purchases[month] ?? 0,
       daily: daily[month] ?? 0,
       monthly: monthly[month] ?? 0,
       payouts: payoutTotals[month] ?? 0,
     }
     row.total = r2(
-      row.opening + row.sales - row.outstanding + row.oldCredit - row.purchases - row.daily - row.monthly - row.payouts
+      row.opening + row.sales - row.outstanding - row.purchases - row.daily - row.monthly - row.payouts
     )
     open = row.total
     ledger = r2(
@@ -177,7 +178,6 @@ export function summarizeRows(rows) {
     opening: first.opening,
     sales: sum('sales'),
     outstanding: sum('outstanding'),
-    oldCredit: sum('oldCredit'),
     purchases: sum('purchases'),
     daily: sum('daily'),
     monthly: sum('monthly'),
