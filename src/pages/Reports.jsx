@@ -12,6 +12,7 @@ import ChannelMarginTab from './reports/ChannelMarginTab'
 import PromotionSpendTab from './reports/PromotionSpendTab'
 import MonthEndReportTab from './reports/MonthEndReportTab'
 import NetProfitReportTab from './reports/NetProfitReportTab'
+import ExpensesReportTab from './reports/ExpensesReportTab'
 
 export default function Reports() {
   return (
@@ -23,6 +24,8 @@ export default function Reports() {
           { key: 'month-end', label: 'Month End Report (GP)', content: <MonthEndReportTab /> },
           { key: 'net-profit', label: 'Profit Report', content: <NetProfitReportTab /> },
           { key: 'pnl', label: 'P&L', content: <PnLTab /> },
+          { key: 'daily-expenses', label: 'Daily Expenses', content: <ExpensesReportTab scope="daily" /> },
+          { key: 'monthly-expenses', label: 'Monthly Expenses', content: <ExpensesReportTab scope="monthly" /> },
           { key: 'item-margin', label: 'Item Margin', content: <ItemMarginTab /> },
           { key: 'channel-margin', label: 'Channel Sales & Margin', content: <ChannelMarginTab /> },
           { key: 'promotion-spend', label: 'Promotion Spend', content: <PromotionSpendTab /> },
