@@ -13,6 +13,7 @@ import PromotionSpendTab from './reports/PromotionSpendTab'
 import MonthEndReportTab from './reports/MonthEndReportTab'
 import NetProfitReportTab from './reports/NetProfitReportTab'
 import ExpensesReportTab from './reports/ExpensesReportTab'
+import OutstandingPaymentsTab from './reports/OutstandingPaymentsTab'
 
 export default function Reports() {
   return (
@@ -30,6 +31,7 @@ export default function Reports() {
           { key: 'channel-margin', label: 'Channel Sales & Margin', content: <ChannelMarginTab /> },
           { key: 'promotion-spend', label: 'Promotion Spend', content: <PromotionSpendTab /> },
           { key: 'drilldown', label: 'Drill-down Builder', content: <DrilldownTab /> },
+          { key: 'outstanding-payments', label: 'Outstanding Payments', content: <OutstandingPaymentsTab /> },
           { key: 'customer-ledger', label: 'Customer Ledger', content: <CustomerLedgerTab /> },
           { key: 'supplier-ledger', label: 'Supplier Ledger', content: <SupplierLedgerTab /> },
           { key: 'bank-balance', label: 'Bank Balance Ledger', content: <BankBalanceLedgerTab /> },
