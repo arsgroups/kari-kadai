@@ -74,6 +74,8 @@ export default function OverallReportTab() {
   const rows = useMemo(() => (computed ? computed.rows.filter((r) => r.month >= effFrom) : []), [computed, effFrom])
   const totalRow = rows.length > 1 ? summarizeRows(rows) : null
   const finalBalance = rows.length ? rows[rows.length - 1].total : null
+  const otherCollectedTotal = rows.reduce((sum, r) => sum + r.otherCollected, 0)
+  const grossOutstandingTotal = rows.reduce((sum, r) => sum + r.outstandingGross, 0)
   const ledgerGap = computed && rows.length ? Math.round((computed.ledgerClosing - computed.rows[computed.rows.length - 1].total) * 100) / 100 : 0
 
   const fileStem = `overall-report-${effFrom}${effFrom === toMonth ? '' : `-to-${toMonth}`}`
@@ -109,11 +111,13 @@ export default function OverallReportTab() {
           One row per selected month (a single month gives one consolidated row). Each row adds up as: Opening
           Balance + Actual Sales (every invoice raised, Cash + Bank + Credit) − Outstanding from Customers −
           Purchases &amp; Payments to Supplier − Daily Expenses − Monthly Expenses − Partner Payouts = Total
-          Balance, which becomes the next month's Opening Balance. Outstanding from Customers is that month's
-          bills still unpaid or only part-paid at month end, less payments received this month for earlier
-          months' bills — so if those collections are larger it shows as a plain (positive) amount, meaning net
-          money collected. Starts from {formatMoney(OPENING_BALANCE_AMOUNT)} as of {monthLabel(OPENING_MONTH)};
-          Capital is not included.
+          Balance, which becomes the next month's Opening Balance. Outstanding from Customers is what is still
+          unpaid today on that month's bills (pending and part-paid) — the same per-bill figure as Reports →
+          Outstanding Payments — less any payments received that month that belong to no bill tracked here
+          (bills before {monthLabel(OPENING_MONTH)}, or payments not linked to a bill). Because it is as of
+          today, a month's Total Balance includes money collected later on that month's bills, so the latest
+          month's balance is the current expected bank balance. Starts from {formatMoney(OPENING_BALANCE_AMOUNT)}{' '}
+          as of {monthLabel(OPENING_MONTH)}; Capital is not included.
         </p>
       </div>
 
@@ -180,12 +184,22 @@ export default function OverallReportTab() {
             </table>
           </div>
 
+          {otherCollectedTotal >= 0.005 && (
+            <p className="muted" style={{ fontSize: '0.8rem' }}>
+              Outstanding from Customers above is net of {formatMoney(otherCollectedTotal)} received in{' '}
+              {rangeText} for bills dated before {monthLabel(OPENING_MONTH)} or not linked to a bill. Before
+              that deduction it is {formatMoney(grossOutstandingTotal)} — the figure Reports → Outstanding
+              Payments shows for these months.
+            </p>
+          )}
           {Math.abs(ledgerGap) >= 0.01 && (
             <p className="muted" style={{ fontSize: '0.8rem' }}>
               The Bank Balance Ledger shows {formatOverallAmount(computed.ledgerClosing, false)} at the end of{' '}
               {monthLabel(toMonth)}, {formatMoney(Math.abs(ledgerGap))} {ledgerGap < 0 ? 'less' : 'more'} than the
-              Total Balance above. The two differ when a bill is only part-paid at billing — e.g. cash taken on a
-              credit invoice (counted here, not by the ledger). Worth checking before sharing.
+              Total Balance above. Usual causes: bills paid after the end of {monthLabel(toMonth)} (counted here as
+              already collected, since Outstanding is as of today), a bill part-paid at billing — e.g. cash taken
+              on a credit invoice (counted here, not by the ledger) — or a customer paying more than a bill's
+              balance (counted by the ledger, not here). Worth checking before sharing.
             </p>
           )}
         </>

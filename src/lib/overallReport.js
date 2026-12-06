@@ -69,14 +69,22 @@ function signedForExcel(value, outflow) {
 //           - Purchases & Supplier Payments - Daily - Monthly - Partner Payouts
 //
 // - Actual Sales: every invoice raised in the month, Cash + Bank + Credit.
-// - Outstanding: of THAT month's invoices, what was still unpaid at the end
-//   of the month (the bill's own unpaid balance minus payments recorded
-//   against it within the month) -- pending and partly paid alike -- LESS
-//   any payments received in the month for earlier months' bills (or ones
-//   before the opening date). Those were counted as outstanding when the
-//   earlier month closed, so they have to come back off somewhere or a later
-//   collection would never reach the balance. If such collections exceed the
-//   month's new unpaid amount the figure goes negative, i.e. net money in.
+// - Outstanding: of THAT month's invoices, what is still unpaid TODAY -- each
+//   bill's own unpaid balance minus every payment recorded against it,
+//   whatever date it was received (pending and partly paid alike). This is
+//   the same per-bill figure Reports -> Outstanding Payments and the Sale
+//   Invoices list use, so the three always agree. It is then reduced by
+//   payments received in the month that belong to NO bill tracked here
+//   (bills dated before the opening month, or payments not linked to a
+//   bill): that money is real cash in but can't be netted against any
+//   bill's outstanding, so it comes off this figure instead. If those exceed
+//   the month's unpaid amount the figure goes negative, i.e. net money in.
+//   Because Outstanding is as of today, a month's Total Balance includes
+//   money collected LATER on that month's bills; the latest month's balance
+//   is the current expected bank balance.
+//   outstandingGross / otherCollected keep the two parts separate so a
+//   caller can show how the figure reconciles to the Outstanding Payments
+//   report.
 // - Purchases & Payments to Supplier: Cash/Bank purchase invoices plus
 //   supplier payments (credit settled), same as the Bank Balance Ledger.
 //
@@ -110,23 +118,23 @@ export function computeOverallMonths({
     if (inv.payment_type !== 'Credit') add(cashBankSales, month, inv.total)
   })
 
-  const paidInOwnMonth = {}
-  const oldCredit = {}
+  const paidAgainstInvoice = {}
+  const otherCollected = {}
   const allPayments = {}
   payments.forEach((p) => {
     const month = p.date.slice(0, 7)
     add(allPayments, month, p.amount)
-    if (p.invoice_id && invoiceMonth[p.invoice_id] === month) {
-      paidInOwnMonth[p.invoice_id] = r2((paidInOwnMonth[p.invoice_id] ?? 0) + Number(p.amount))
+    if (p.invoice_id && invoiceMonth[p.invoice_id]) {
+      paidAgainstInvoice[p.invoice_id] = r2((paidAgainstInvoice[p.invoice_id] ?? 0) + Number(p.amount))
     } else {
-      add(oldCredit, month, p.amount)
+      add(otherCollected, month, p.amount)
     }
   })
 
-  const outstanding = {}
+  const outstandingGross = {}
   invoices.forEach((inv) => {
-    const unpaid = r2(Math.max(Number(inv.balance) - (paidInOwnMonth[inv.id] ?? 0), 0))
-    if (unpaid > 0) add(outstanding, inv.date.slice(0, 7), unpaid)
+    const unpaid = r2(Math.max(Number(inv.balance) - (paidAgainstInvoice[inv.id] ?? 0), 0))
+    if (unpaid > 0) add(outstandingGross, inv.date.slice(0, 7), unpaid)
   })
 
   const purchases = {}
@@ -147,7 +155,9 @@ export function computeOverallMonths({
       month,
       opening: r2(open),
       sales: sales[month] ?? 0,
-      outstanding: r2((outstanding[month] ?? 0) - (oldCredit[month] ?? 0)),
+      outstandingGross: outstandingGross[month] ?? 0,
+      otherCollected: otherCollected[month] ?? 0,
+      outstanding: r2((outstandingGross[month] ?? 0) - (otherCollected[month] ?? 0)),
       purchases: purchases[month] ?? 0,
       daily: daily[month] ?? 0,
       monthly: monthly[month] ?? 0,
@@ -178,6 +188,8 @@ export function summarizeRows(rows) {
     opening: first.opening,
     sales: sum('sales'),
     outstanding: sum('outstanding'),
+    outstandingGross: sum('outstandingGross'),
+    otherCollected: sum('otherCollected'),
     purchases: sum('purchases'),
     daily: sum('daily'),
     monthly: sum('monthly'),
